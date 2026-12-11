@@ -12,6 +12,25 @@ Notes:
 
 * what should we do about the duplication of HkNames and Settings. It should be ok since they're identical, but not very pleasing. HkNames I guess will disappear from here once all person data is consolidated in core and the user class is just an authentication mechanism.
 
+== CSW staff authentication
+
+Explicitly require `droom_client/csw_staff_authentication` before constructing
+`DroomClient::CswStaffAuthentication` with `settings: Settings.csw_authentication`.
+It uses `DROOM_URL`, `DROOM_API_URL`, `CSW_DASHBOARD_URL`, and the server-held
+`DROOM_AUTH_SECRET`;
+consumers using `Settings.auth.secret` must pass it explicitly as `secret:`.
+
+`authorization_url(callback_url:, state:, verifier:)` builds the top-level
+handoff URL. `redeem(code:, callback_url:, verifier:)` and
+`verify(session_token:)` call the central Rails endpoints server-side.
+They return the session token and a minimal profile for the consuming backend;
+never expose the token to frontend JavaScript. Keep it in an encrypted HttpOnly
+cookie and reverify it before reporting an authenticated staff session.
+
+Rejected credentials raise `Invalid`; configuration, HTTP, network, and malformed
+response failures raise `Unavailable`. The consumer must surface service failures
+rather than report a successful login or silently convert them to guest sessions.
+
 == Rich Text Sanitizer Foundation
 
 `DroomClient::SafeHtmlSanitizer` provides a centralized allowlist sanitizer for rich-text fields.
