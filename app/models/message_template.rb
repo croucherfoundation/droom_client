@@ -7,15 +7,7 @@ class MessageTemplate
   parse_root_in_json false
 
   def render_body_for(person)
-    if layout == 'message'
-      html = Nokogiri::HTML.parse(body)
-      html.css('a[href]').each do |a|
-        a['style'] = 'text-decoration: none; color: #EE3A43; cursor: default'
-      end
-      Mustache.render(html.to_html, person.for_email)
-    else
-      Mustache.render(body, person.for_email)
-    end
+    TemplateContentLinks.format(Mustache.render(body, person.for_email), layout: layout)
   end
 
   def render_summary_for(person)

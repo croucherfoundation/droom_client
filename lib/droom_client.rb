@@ -1,3 +1,4 @@
+require 'droom_client/template_content_links'
 require 'request_store'
 require 'droom_client/engine'
 require 'responders'
