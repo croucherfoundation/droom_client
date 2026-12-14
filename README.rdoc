@@ -31,6 +31,20 @@ Rejected credentials raise `Invalid`; configuration, HTTP, network, and malforme
 response failures raise `Unavailable`. The consumer must surface service failures
 rather than report a successful login or silently convert them to guest sessions.
 
+== CSW attendee identity
+
+Require `droom_client/csw_attendee_identity`, then call
+`DroomClient::CswAttendeeIdentity.resolve(attendee:)` only for an authenticated,
+confirmed attendee initiating an eligible Croucher-related CTA. The independent
+`identity_linking_enabled` flag must be true. Uses `DROOM_API_URL`, the allowlisted
+public `DROOM_URL`, and `DROOM_AUTH_SECRET` (or `Settings.auth.secret`).
+
+Returns a UID for a linked or newly created minimal identity. An existing email
+match without a link raises `LinkRequired` with `authorization_url`; it never
+silently reuses the matched account. `Refused` requires account review;
+`Unavailable` represents a configuration, network, or service failure. Neither
+case may be treated as a successful handoff. No password is sent.
+
 == Rich Text Sanitizer Foundation
 
 `DroomClient::SafeHtmlSanitizer` provides a centralized allowlist sanitizer for rich-text fields.
