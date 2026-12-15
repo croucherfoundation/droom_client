@@ -36,6 +36,10 @@ module DroomClient
       post("verify", session_token: session_token)
     end
 
+    def sign_out(session_token:)
+      post("sign_out", session_token: session_token)
+    end
+
     private
 
     def challenge(verifier)
@@ -104,6 +108,12 @@ module DroomClient
       raise Unavailable, "Invalid Croucher staff authentication response" unless response.body.is_a?(String)
 
       value = JSON.parse(response.body)
+      if action == "sign_out"
+        unless value.is_a?(Hash) && value["signed_out"] == true
+          raise Unavailable, "Croucher staff sign-out was not confirmed"
+        end
+        return { "signed_out" => true }
+      end
       profile = value["profile"] if value.is_a?(Hash)
       unless value.is_a?(Hash) && value["session_token"].is_a?(String) &&
           !value["session_token"].empty? && value["session_token"].bytesize <= 512 && profile.is_a?(Hash) &&

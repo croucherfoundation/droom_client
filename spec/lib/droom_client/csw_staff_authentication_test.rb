@@ -23,9 +23,9 @@ class CswStaffAuthenticationClientTest < Minitest::Test
     }
   end
 
-  def with_response(status, body)
+  def with_response(status, body, action: "verify")
     stubs = Faraday::Adapter::Test::Stubs.new do |stub|
-      stub.post("/api/csw/staff-authentication/verify") do |environment|
+      stub.post("/api/csw/staff-authentication/#{action}") do |environment|
         assert_equal "Bearer #{OpenSSL::HMAC.hexdigest("SHA256", "test-secret", "csw-staff-authentication-v1")}", environment.request_headers["Authorization"]
         assert_equal({ "session_token" => "central-session" }, JSON.parse(environment.body))
         [status, {}, body]
@@ -62,6 +62,20 @@ class CswStaffAuthenticationClientTest < Minitest::Test
         "session_token" => "central-session",
         "profile" => { "display_name" => "Staff", "account_url" => "https://data.croucher.org.hk/users/uid/edit" }
       }, @client.verify(session_token: "central-session"))
+    end
+
+  end
+
+  def test_sign_out_requires_explicit_central_confirmation
+    with_response(200, '{"signed_out":true}', action: "sign_out") do
+      assert_equal({ "signed_out" => true }, @client.sign_out(session_token: "central-session"))
+    end
+    ['{}', '{"signed_out":false}', '{"signed_out":"true"}'].each do |body|
+      with_response(200, body, action: "sign_out") do
+        assert_raises(DroomClient::CswStaffAuthentication::Unavailable) do
+          @client.sign_out(session_token: "central-session")
+        end
+      end
     end
   end
 
