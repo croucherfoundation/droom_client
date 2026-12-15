@@ -116,7 +116,16 @@ module DroomClient
       unless @settings.allowed_croucher_origins.include?(account_origin)
         raise Unavailable, "Croucher profile origin is not approved"
       end
-      { "session_token" => value["session_token"], "profile" => profile.slice("display_name", "account_url") }
+      unless profile["profile_image_url"].nil?
+        image = profile["profile_image_url"]
+        image_uri = URI.parse(image.to_s)
+        unless image.is_a?(String) && image_uri.is_a?(URI::HTTPS) && image_uri.host &&
+            !image_uri.host.include?("*") && !image_uri.userinfo && !image_uri.fragment
+          raise Unavailable, "Invalid Croucher staff profile image URL"
+        end
+      end
+      { "session_token" => value["session_token"],
+        "profile" => profile.slice("display_name", "account_url", "profile_image_url") }
     rescue Faraday::Error, JSON::ParserError, URI::InvalidURIError
       raise Unavailable, "Could not reach Croucher staff authentication"
     end

@@ -74,6 +74,22 @@ class CswStaffAuthenticationClientTest < Minitest::Test
     end
   end
 
+  def test_optional_profile_photo_is_preserved_and_unsafe_urls_are_rejected
+    [nil, "https://croucher-private.s3.ap-southeast-1.amazonaws.com/staff.jpg?expires=123"].each do |image|
+      @identity[:profile][:profile_image_url] = image
+      with_response(200, @identity.to_json) do
+        profile = @client.verify(session_token: "central-session").fetch("profile")
+        assert_equal({ "profile_image_url" => image }, profile.slice("profile_image_url"))
+      end
+    end
+    ["javascript:alert(1)", "http://example.test/photo.jpg", "https://user:password@example.test/photo.jpg", 123].each do |image|
+      @identity[:profile][:profile_image_url] = image
+      with_response(200, @identity.to_json) do
+        assert_raises(DroomClient::CswStaffAuthentication::Unavailable) { @client.verify(session_token: "central-session") }
+      end
+    end
+  end
+
   def test_malformed_or_unsafe_responses_are_service_errors
     [nil, "not-json", "[]", "{}", @identity.deep_merge(profile: { account_url: "https://evil.example/profile" }).to_json].each do |body|
       with_response(200, body) do
